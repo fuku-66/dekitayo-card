@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>できたよカード 🦔</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FDF6E9;
+    --ink: #5B4A3F;
+    --brown: #A9825F;
+    --green: #9DBB8E;
+    --pink: #E8A9B0;
+    --yellow: #F2D06B;
+    --tape: rgba(157, 187, 142, 0.45);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 14px;
+    background-color: var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(169,130,95,0.08) 27px, rgba(169,130,95,0.08) 28px);
+  }
+  .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* ---------- header : 表紙みたいに ---------- */
+  header { text-align: center; position: relative; padding-top: 6px; }
+  header h1 {
+    font-family: "Yusei Magic", "Zen Maru Gothic", sans-serif;
+    font-size: 1.7rem;
+    letter-spacing: 0.08em;
+    transform: rotate(-1.2deg);
+    display: inline-block;
+  }
+  header h1 .wave {
+    display: block;
+    height: 8px;
+    margin-top: 2px;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="8"><path d="M0 4 Q5 0 10 4 T20 4 T30 4 T40 4" fill="none" stroke="%23E8A9B0" stroke-width="2.5" stroke-linecap="round"/></svg>') repeat-x;
+  }
+  .name-row { margin-top: 8px; font-size: 1rem; }
+  .kid-name {
+    border-bottom: 2px dotted var(--brown);
+    padding: 0 4px 1px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .name-btn {
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid var(--brown);
+    border-radius: 10px 12px 10px 12px;
+    padding: 3px 10px;
+    margin-left: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(169,130,95,0.4);
+    vertical-align: middle;
+  }
+  .name-btn:active { transform: translateY(2px); box-shadow: none; }
+  .name-edit { display: none; margin-top: 6px; justify-content: center; gap: 6px; }
+  .name-edit.show { display: flex; }
+  .name-edit input {
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 6px 10px;
+    border: 2px solid var(--brown);
+    border-radius: 10px 12px 10px 14px;
+    background: #fff;
+    width: 150px;
+    color: var(--ink);
+  }
+  .name-edit button {
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    padding: 6px 16px;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 12px 10px 14px 10px;
+    cursor: pointer;
+  }
+
+  /* ---------- 手作り風カード共通 ---------- */
+  .card {
+    background: #FFFDF7;
+    border: 2.5px solid var(--brown);
+    border-radius: 14px 18px 12px 20px;   /* わざと不均一 */
+    padding: 18px 16px 14px;
+    position: relative;
+    box-shadow: 3px 4px 0 rgba(169,130,95,0.25);
+  }
+  .card .tape {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+    width: 92px;
+    height: 20px;
+    background: var(--tape);
+    border-left: 1px dashed rgba(255,255,255,0.8);
+    border-right: 1px dashed rgba(255,255,255,0.8);
+  }
+  .card h2 {
+    font-size: 0.95rem;
+    text-align: center;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  /* ---------- ぼうけんマップ（すごろく） ---------- */
+  .trail-wrap { position: relative; width: 100%; aspect-ratio: 480 / 260; margin-top: 30px; }
+  .trail-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stone {
+    position: absolute;
+    width: 44px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    background: #F3EAD8;
+    border: 2px solid #CBB294;
+    color: #B9A385;
+    font-weight: 700;
+  }
+  .stone.passed { background: #FBEEC0; border-color: var(--yellow); }
+  .stone.goal {
+    background: none;
+    border: none;
+    font-size: 2rem;
+    width: 52px;
+    height: 52px;
+  }
+  .hedgehog {
+    position: absolute;
+    font-size: 2rem;
+    transform: translate(-50%, -100%);
+    transition: left 0.6s cubic-bezier(.5,-0.3,.5,1.4), top 0.6s cubic-bezier(.5,-0.3,.5,1.4);
+    z-index: 3;
+    filter: drop-shadow(1px 2px 1px rgba(91,74,63,0.3));
+  }
+  .hedgehog.flip { transform: translate(-50%, -100%) scaleX(-1); }
+  .hedgehog.hop { animation: hop 0.5s ease; }
+  .hedgehog.hop.flip { animation: hopFlip 0.5s ease; }
+  @keyframes hop {
+    0%,100% { transform: translate(-50%, -100%); }
+    45% { transform: translate(-50%, -135%); }
+  }
+  @keyframes hopFlip {
+    0%,100% { transform: translate(-50%, -100%) scaleX(-1); }
+    45% { transform: translate(-50%, -135%) scaleX(-1); }
+  }
+  .speech {
+    position: absolute;
+    font-size: 0.82rem;
+    background: #fff;
+    border: 2px solid var(--brown);
+    border-radius: 12px 14px 12px 4px;
+    padding: 5px 10px;
+    transform: translate(-50%, -100%);
+    margin-top: -46px;
+    white-space: nowrap;
+    z-index: 4;
+    transition: left 0.6s, top 0.6s;
+    font-weight: 700;
+  }
+
+  /* ---------- できた！ボタン : 大きな丸シール風 ---------- */
+  .btn-row { display: flex; justify-content: center; }
+  .dekita-btn {
+    font-family: "Yusei Magic", "Zen Maru Gothic", sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.12em;
+    color: #fff;
+    background: var(--pink);
+    border: 3px solid #fff;
+    outline: 2.5px solid var(--pink);
+    width: 148px;
+    height: 148px;
+    border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;  /* 手描きの丸 */
+    cursor: pointer;
+    box-shadow: 0 5px 0 #C98890, 3px 6px 8px rgba(91,74,63,0.2);
+    transform: rotate(-2deg);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .dekita-btn:active {
+    transform: rotate(-2deg) translateY(5px) scale(0.98);
+    box-shadow: 0 0 0 #C98890;
+  }
+
+  /* ---------- きろく ---------- */
+  .stats { display: flex; gap: 10px; }
+  .stat {
+    flex: 1;
+    text-align: center;
+    background: #FFFDF7;
+    border: 2px dashed var(--brown);
+    border-radius: 10px 14px 10px 12px;
+    padding: 10px 6px;
+  }
+  .stat .num { font-size: 1.5rem; font-weight: 700; color: var(--pink); font-family: "Yusei Magic", sans-serif; }
+  .stat .label { font-size: 0.72rem; margin-top: 2px; }
+
+  .history-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    height: 92px;
+    padding: 0 4px;
+  }
+  .day { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; }
+  .bar {
+    width: 68%;
+    background: repeating-linear-gradient(45deg, var(--green), var(--green) 5px, #8CAB7D 5px, #8CAB7D 10px);
+    border: 1.5px solid #7A9A6C;
+    border-radius: 5px 6px 2px 2px;
+    min-height: 4px;
+    transition: height 0.4s ease;
+  }
+  .day .count { font-size: 0.75rem; color: var(--green); font-weight: 700; }
+  .day .dlabel { font-size: 0.72rem; color: #B9A385; }
+  .day.today .dlabel { color: var(--pink); font-weight: 700; }
+
+  /* ---------- おいわい ---------- */
+  .celebrate { position: fixed; inset: 0; background: rgba(91,74,63,0.5); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .celebrate.show { display: flex; }
+  .celebrate-box {
+    background: var(--paper);
+    border: 3px solid var(--brown);
+    border-radius: 18px 22px 16px 24px;
+    padding: 34px 26px;
+    text-align: center;
+    max-width: 320px;
+    position: relative;
+    animation: popIn 0.4s ease;
+  }
+  .celebrate-box .tape { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(2deg); width: 100px; height: 20px; background: rgba(232,169,176,0.5); }
+  @keyframes popIn { 0% { transform: scale(0.4); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+  .celebrate-box .big { font-size: 3.2rem; }
+  .celebrate-box h3 { font-family: "Yusei Magic", sans-serif; font-size: 1.25rem; margin: 10px 0 6px; color: var(--pink); }
+  .celebrate-box p { font-size: 0.92rem; }
+  .celebrate-box button {
+    margin-top: 16px; padding: 12px 34px;
+    font-family: inherit; font-weight: 700; font-size: 1rem;
+    color: #fff; background: var(--green);
+    border: none; border-radius: 14px 10px 16px 10px; cursor: pointer;
+    box-shadow: 0 3px 0 #7A9A6C;
+  }
+  .confetti { position: fixed; top: -12px; font-size: 1.35rem; animation: fall linear forwards; z-index: 11; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(340deg); } }
+
+  footer { margin-top: 10px; font-size: 0.68rem; color: #C4B29C; text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🦔 できたよカード<span class="wave"></span></h1>
+    <div class="name-row">
+      <span class="kid-name" id="kidName">なまえ</span> の ぼうけんきろく
+      <button class="name-btn" id="editNameBtn">✏️ なまえを きめる</button>
+    </div>
+    <div class="name-edit" id="nameEdit">
+      <input type="text" id="nameInput" maxlength="10" placeholder="おなまえ">
+      <button id="nameSave">きめた！</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <span class="tape"></span>
+    <h2>できた！が 10こ たまると 🎁 に とうちゃく！</h2>
+    <div class="trail-wrap" id="trail">
+      <svg class="trail-svg" viewBox="0 0 480 260" preserveAspectRatio="none">
+        <path id="trailPath"
+          d="M 40 60 C 120 20, 200 90, 260 55 S 420 30, 440 80 C 455 130, 400 185, 320 195 S 140 170, 90 200 C 60 218, 45 210, 40 200"
+          fill="none" stroke="#D9C6A8" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>
+      </svg>
+      <!-- stones & hedgehog are injected by JS -->
+      <div class="hedgehog" id="hedgehog">🦔</div>
+      <div class="speech" id="speech">いっしょに がんばろう！</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="dekita-btn" id="dekitaBtn">できた！</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="todayCount">0</div><div class="label">きょうの できた</div></div>
+    <div class="stat"><div class="num" id="ticketCount">0</div><div class="label">ごほうびけん 🎫</div></div>
+    <div class="stat"><div class="num" id="totalCount">0</div><div class="label">ぜんぶで</div></div>
+  </div>
+
+  <div class="card">
+    <span class="tape"></span>
+    <h2>この1しゅうかんの がんばり</h2>
+    <div class="history-bars" id="historyBars"></div>
+  </div>
+
+  <div class="card" style="margin-top:4px">
+    <span class="tape"></span>
+    <h2>💾 きろくの おまもり（おうちのひと向け）</h2>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button id="backupBtn" style="font-family:inherit;font-weight:700;padding:10px 18px;border:2px solid var(--brown);border-radius:12px 10px 14px 10px;background:#fff;cursor:pointer;">バックアップを保存</button>
+      <label style="font-family:inherit;font-weight:700;padding:10px 18px;border:2px solid var(--brown);border-radius:10px 14px 10px 12px;background:#fff;cursor:pointer;">
+        復元する<input type="file" id="restoreInput" accept=".json" style="display:none">
+      </label>
+    </div>
+    <p style="font-size:0.72rem;color:#B9A385;text-align:center;margin-top:8px;">たまに「バックアップを保存」を押してファイルをとっておくと、きろくが消えても戻せます</p>
+  </div>
+
+  <footer>できたよカード v2 — Claude Code と いっしょに つくったよ</footer>
+</div>
+
+<div class="celebrate" id="celebrate">
+  <div class="celebrate-box">
+    <span class="tape"></span>
+    <div class="big">🎁🦔🎉</div>
+    <h3>ゴールに とうちゃく！</h3>
+    <p>ごほうびけんを 1まい ゲット！<br>おうちのひとに みせてね</p>
+    <button id="closeCelebrate">やったー！</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STAMPS_PER_CARD = 10;
+  const KEY = "dekitayo-card-v1";
+  const PRAISE = [
+    "すごい！ そのちょうし！",
+    "がんばったね！ えらい！",
+    "また いっぽ すすんだ！",
+    "きらきら してるよ！",
+    "ゴールが ちかづいてきた！",
+    "つづけるって かっこいい！"
+  ];
+
+  // すごろくの位置（%）: スタート → 石1〜10 → ゴール
+  const SPOTS = [
+    { x: 8,  y: 24 },  // 0 = スタート
+    { x: 19, y: 15 },
+    { x: 34, y: 25 },
+    { x: 49, y: 17 },
+    { x: 65, y: 23 },
+    { x: 82, y: 16 },
+    { x: 91, y: 42 },
+    { x: 80, y: 70 },
+    { x: 62, y: 78 },
+    { x: 44, y: 71 },
+    { x: 27, y: 79 },  // 10 = 10こめの石
+  ];
+  const GOAL = { x: 10, y: 74 };
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const state = Object.assign({ name: "", stamps: 0, tickets: 0, total: 0, days: {} }, load());
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+  const todayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  };
+  const $ = (id) => document.getElementById(id);
+
+  // ---- すごろく描画 ----
+  function buildTrail() {
+    const trail = $("trail");
+    for (let i = 1; i <= STAMPS_PER_CARD; i++) {
+      const s = document.createElement("div");
+      s.className = "stone";
+      s.id = "stone" + i;
+      s.style.left = SPOTS[i].x + "%";
+      s.style.top = SPOTS[i].y + "%";
+      // 石の形をひとつずつ変える（手作り感）
+      const r = () => 42 + Math.floor(Math.random() * 16);
+      s.style.borderRadius = `${r()}% ${r()}% ${r()}% ${r()}% / ${r()}% ${r()}% ${r()}% ${r()}%`;
+      s.textContent = i;
+      trail.appendChild(s);
+    }
+    const g = document.createElement("div");
+    g.className = "stone goal";
+    g.style.left = GOAL.x + "%";
+    g.style.top = GOAL.y + "%";
+    g.textContent = "🎁";
+    trail.appendChild(g);
+  }
+
+  function renderTrail(hop) {
+    for (let i = 1; i <= STAMPS_PER_CARD; i++) {
+      const s = $("stone" + i);
+      const passed = i <= state.stamps;
+      s.classList.toggle("passed", passed);
+      s.textContent = passed ? "⭐" : i;
+    }
+    const pos = SPOTS[Math.min(state.stamps, STAMPS_PER_CARD)];
+    const h = $("hedgehog");
+    const sp = $("speech");
+    h.style.left = pos.x + "%";
+    h.style.top = pos.y + "%";
+    sp.style.left = pos.x + "%";
+    sp.style.top = pos.y + "%";
+    // 前半は右向き（絵文字は左向きなので反転）、後半は左向き
+    h.classList.toggle("flip", state.stamps <= 5);
+    if (hop) {
+      h.classList.remove("hop");
+      void h.offsetWidth;
+      h.classList.add("hop");
+    }
+  }
+
+  function renderStats() {
+    $("todayCount").textContent = state.days[todayKey()] || 0;
+    $("ticketCount").textContent = state.tickets;
+    $("totalCount").textContent = state.total;
+  }
+
+  function renderHistory() {
+    const wrap = $("historyBars");
+    wrap.innerHTML = "";
+    const labels = ["にち","げつ","か","すい","もく","きん","ど"];
+    let max = 1;
+    const entries = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      const count = state.days[key] || 0;
+      max = Math.max(max, count);
+      entries.push({ label: labels[d.getDay()], count, isToday: i === 0 });
+    }
+    entries.forEach(e => {
+      const day = document.createElement("div");
+      day.className = "day" + (e.isToday ? " today" : "");
+      day.innerHTML = `<div class="count">${e.count || ""}</div>
+        <div class="bar" style="height:${(e.count / max) * 58}px"></div>
+        <div class="dlabel">${e.label}</div>`;
+      wrap.appendChild(day);
+    });
+  }
+
+  function renderName() {
+    $("kidName").textContent = state.name || "なまえ";
+    $("editNameBtn").textContent = state.name ? "✏️ かえる" : "✏️ なまえを きめる";
+  }
+
+  function saySpeech(msg) { $("speech").textContent = msg; }
+
+  function confettiBurst() {
+    const emojis = ["🎉","⭐","🌸","✨","🎀","🍓"];
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3400);
+    }
+  }
+
+  // ---- できた！ ----
+  $("dekitaBtn").addEventListener("click", () => {
+    if (state.stamps >= STAMPS_PER_CARD) return; // 演出中の連打ガード
+    state.stamps++;
+    state.total++;
+    state.days[todayKey()] = (state.days[todayKey()] || 0) + 1;
+    save();
+    renderStats();
+    renderHistory();
+    renderTrail(true);
+
+    if (state.stamps >= STAMPS_PER_CARD) {
+      saySpeech("🎁 まで あとすこし…！");
+      setTimeout(() => {
+        state.stamps = 0;
+        state.tickets++;
+        save();
+        renderStats();
+        confettiBurst();
+        $("celebrate").classList.add("show");
+      }, 900);
+    } else {
+      saySpeech(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+    }
+  });
+
+  $("closeCelebrate").addEventListener("click", () => {
+    $("celebrate").classList.remove("show");
+    renderTrail(false);
+    saySpeech("つぎの ぼうけんに しゅっぱつ！");
+  });
+
+  // ---- 名前へんこう（その場で入力・prompt不使用）----
+  function openNameEdit() {
+    $("nameInput").value = state.name;
+    $("nameEdit").classList.add("show");
+    $("nameInput").focus();
+  }
+  $("editNameBtn").addEventListener("click", openNameEdit);
+  $("kidName").addEventListener("click", openNameEdit);
+  function commitName() {
+    state.name = $("nameInput").value.trim();
+    save();
+    renderName();
+    $("nameEdit").classList.remove("show");
+  }
+  $("nameSave").addEventListener("click", commitName);
+  $("nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") commitName(); });
+
+  // ---- バックアップ / 復元 ----
+  $("backupBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const d = new Date();
+    a.href = url;
+    a.download = `dekitayo-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saySpeech("きろくを ほぞんしたよ！");
+  });
+  $("restoreInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (typeof data !== "object" || data === null || !("stamps" in data)) throw new Error("形式が違う");
+        Object.assign(state, { name: "", stamps: 0, tickets: 0, total: 0, days: {} }, data);
+        save();
+        renderName(); renderStats(); renderHistory(); renderTrail(false);
+        saySpeech("きろくを もとに もどしたよ！");
+      } catch {
+        saySpeech("このファイルは よめなかったよ…");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  // ---- init ----
+  buildTrail();
+  renderName();
+  renderStats();
+  renderHistory();
+  renderTrail(false);
+  if (!state.name) openNameEdit();  // はじめてのときは名前入力を開いておく
+})();
+</script>
+</body>
+</html>
